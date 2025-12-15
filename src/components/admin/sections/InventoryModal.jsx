@@ -45,7 +45,7 @@ const InventoryModal = ({
   const departments = [
     { code: "COAB", label: "Accountancy & Business" },
     { code: "CICTE", label: "Information Tech & Engineering" },
-    { code: "NAHS", label: "Nursing & Allied Health" },
+    { code: "CONAHS", label: "Nursing & Allied Health" },
     { code: "CHM", label: "Hospitality Management" },
     { code: "POLSCI", label: "Political Science" },
     { code: "GENED", label: "General Education" },

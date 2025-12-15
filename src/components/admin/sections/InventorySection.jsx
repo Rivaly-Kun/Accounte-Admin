@@ -9,7 +9,13 @@ import {
   surfaceMuted,
 } from "../theme";
 
-const InventorySection = ({ id, books, onAddBook, onEditBook }) => {
+const InventorySection = ({
+  id,
+  books,
+  onAddBook,
+  onEditBook,
+  onDeleteBook,
+}) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [expandedDept, setExpandedDept] = useState(null);
@@ -19,7 +25,7 @@ const InventorySection = ({ id, books, onAddBook, onEditBook }) => {
   const departments = [
     { code: "COAB", label: "Accountancy & Business", icon: "📘" },
     { code: "CICTE", label: "Information Tech & Engineering", icon: "💻" },
-    { code: "NAHS", label: "Nursing & Allied Health", icon: "🩺" },
+    { code: "CONAHS", label: "Nursing & Allied Health", icon: "🩺" },
     { code: "CHM", label: "Hospitality Management", icon: "🍽️" },
     { code: "POLSCI", label: "Political Science", icon: "⚖️" },
     { code: "GENED", label: "General Education", icon: "📗" },
@@ -57,6 +63,15 @@ const InventorySection = ({ id, books, onAddBook, onEditBook }) => {
 
   const getBooksByDept = (deptCode) => {
     return books.filter((book) => book.department === deptCode);
+  };
+
+  const handleDeleteClick = (book) => {
+    const confirmed = window.confirm(
+      `Delete "${book.title}" from ${book.department}? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    onDeleteBook(book.id);
   };
 
   const filterBooks = (deptBooks) => {
@@ -163,11 +178,9 @@ const InventorySection = ({ id, books, onAddBook, onEditBook }) => {
                     ) : (
                       <div className="space-y-3">
                         {filteredBooks.map((book) => (
-                          <button
+                          <div
                             key={book.id}
-                            type="button"
-                            onClick={() => handleEditClick(book)}
-                            className="flex w-full flex-wrap items-center gap-4 rounded-2xl border border-white/80 bg-white/95 px-4 py-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg"
+                            className="flex w-full flex-wrap items-start gap-4 rounded-2xl border border-white/80 bg-white/95 px-4 py-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg"
                           >
                             <div className="flex shrink-0 gap-2">
                               {book.image1Url ? (
@@ -207,20 +220,38 @@ const InventorySection = ({ id, books, onAddBook, onEditBook }) => {
                                 </p>
                               )}
                             </div>
-                            <div className="shrink-0 text-right">
-                              <p className="text-lg font-semibold text-slate-900">
-                                ₱{Number(book.askingPrice).toLocaleString()}
-                              </p>
-                              <p className="text-xs capitalize text-slate-500">
-                                {book.condition}
-                              </p>
-                              <span
-                                className={`${badgeSoft} mt-1 text-emerald-700`}
-                              >
-                                Qty: {book.quantity}
-                              </span>
+                            <div className="flex shrink-0 flex-col items-end justify-between gap-2 text-right">
+                              <div>
+                                <p className="text-lg font-semibold text-slate-900">
+                                  ₱{Number(book.askingPrice).toLocaleString()}
+                                </p>
+                                <p className="text-xs capitalize text-slate-500">
+                                  {book.condition}
+                                </p>
+                                <span
+                                  className={`${badgeSoft} mt-1 text-emerald-700`}
+                                >
+                                  Qty: {book.quantity}
+                                </span>
+                              </div>
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditClick(book)}
+                                  className="rounded-xl border border-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteClick(book)}
+                                  className="rounded-xl border border-rose-100 px-3 py-1 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             </div>
-                          </button>
+                          </div>
                         ))}
                       </div>
                     )}
@@ -248,6 +279,7 @@ InventorySection.propTypes = {
   books: PropTypes.arrayOf(PropTypes.object).isRequired,
   onAddBook: PropTypes.func.isRequired,
   onEditBook: PropTypes.func.isRequired,
+  onDeleteBook: PropTypes.func.isRequired,
 };
 
 export default InventorySection;

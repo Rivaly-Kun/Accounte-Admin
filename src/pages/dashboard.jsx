@@ -6,6 +6,7 @@ import {
   uploadBytes,
   getDownloadURL,
 } from "firebase/storage";
+import { signOut } from "firebase/auth";
 import Sidebar from "../components/admin/Sidebar";
 import TopBar from "../components/admin/TopBar";
 import OverviewSection from "../components/admin/sections/OverviewSection";
@@ -17,7 +18,7 @@ import ResellApprovalsSection from "../components/admin/sections/ResellApprovals
 import ReportsSection from "../components/admin/sections/ReportsSection";
 import ActivitySection from "../components/admin/sections/ActivitySection";
 import EmptyState from "../components/admin/EmptyState";
-import { db, storage } from "../services/firebase";
+import { db, storage, auth } from "../services/firebase";
 
 const navItems = [
   { id: "overview", label: "Dashboard", icon: "📊", description: "Pulse" },
@@ -1141,8 +1142,17 @@ function Dashboard() {
     [adminData.activity]
   );
 
-  const handleLogout = () => {
-    if (typeof window !== "undefined") {
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      // Clear any local storage or session data if needed
+      localStorage.clear();
+      sessionStorage.clear();
+      // Redirect to login or home page
+      window.location.href = "/";
+    } catch (error) {
+      console.error("Logout failed:", error);
+      // Fallback: force reload to clear state
       window.location.reload();
     }
   };
@@ -1810,6 +1820,27 @@ function Dashboard() {
     }
   };
 
+  const handleDeleteBook = async (bookId) => {
+    try {
+      const existing = adminData.books?.find((b) => b.id === bookId);
+
+      await remove(ref(db, `${DB_PATHS.inventory}/books/${bookId}`));
+
+      setAdminData((prev) => ({
+        ...prev,
+        books: prev.books.filter((book) => book.id !== bookId),
+      }));
+
+      await logActivity(
+        `Book "${existing?.title || bookId}" deleted`,
+        "Removed from inventory by admin"
+      );
+    } catch (error) {
+      console.error("Failed to delete book", error);
+      setDataError("Unable to delete book. Check Firebase rules.");
+    }
+  };
+
   const handleEditMarketplaceBook = async (bookId, formData) => {
     try {
       // Get existing marketplace listing data
@@ -1928,6 +1959,7 @@ function Dashboard() {
         books: adminData.books,
         onAddBook: handleAddBook,
         onEditBook: handleEditBook,
+        onDeleteBook: handleDeleteBook,
       },
     },
     payments: {

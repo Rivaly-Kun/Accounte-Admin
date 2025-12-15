@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import InventoryModal from "./InventoryModal";
 
 const ResellApprovalsSection = ({
@@ -17,6 +17,17 @@ const ResellApprovalsSection = ({
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // If there are no pending items, automatically jump to Approved to show all marketplace books
+  useEffect(() => {
+    const hasPending = approvals.some((item) => item.status === "pending");
+    const hasApproved = approvals.some((item) => item.status === "approved");
+
+    if (activeTab === "pending" && !hasPending && hasApproved) {
+      setActiveTab("approved");
+    }
+  }, [approvals, marketOrders.length, activeTab]);
 
   console.log("🎯 ResellApprovalsSection - All approvals received:", approvals);
   console.log("🎯 Active tab:", activeTab);
@@ -43,7 +54,7 @@ const ResellApprovalsSection = ({
 
   // Filter approvals based on active tab
   const isActivityTab = activeTab === "activity";
-  const filteredApprovals = isActivityTab
+  const baseFilteredApprovals = isActivityTab
     ? marketOrders
     : approvals.filter((listing) => {
         console.log(`🔍 Checking listing ${listing.id}:`, {
@@ -58,6 +69,24 @@ const ResellApprovalsSection = ({
           return listing.listingStatus === "archived";
         return false;
       });
+
+  // Apply search filter for approved tab
+  const filteredApprovals = (() => {
+    if (activeTab !== "approved" || !searchQuery.trim()) {
+      return baseFilteredApprovals;
+    }
+    const query = searchQuery.toLowerCase();
+    return baseFilteredApprovals.filter(
+      (listing) =>
+        listing.book?.toLowerCase().includes(query) ||
+        listing.title?.toLowerCase().includes(query) ||
+        listing.author?.toLowerCase().includes(query) ||
+        listing.program?.toLowerCase().includes(query) ||
+        listing.department?.toLowerCase().includes(query) ||
+        listing.student?.toLowerCase().includes(query) ||
+        listing.isbn?.toLowerCase().includes(query)
+    );
+  })();
 
   console.log(`✅ Filtered ${activeTab} listings:`, filteredApprovals);
 
@@ -143,7 +172,10 @@ const ResellApprovalsSection = ({
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              setActiveTab(tab.id);
+              setSearchQuery("");
+            }}
             className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
               activeTab === tab.id
                 ? "bg-[#4a0617] text-white"
@@ -163,6 +195,28 @@ const ResellApprovalsSection = ({
           </button>
         ))}
       </div>
+
+      {/* Search Bar for Approved Tab */}
+      {activeTab === "approved" && (
+        <div className="flex items-center gap-3">
+          <input
+            type="text"
+            placeholder="Search by title, author, program, student, or ISBN..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1 rounded-2xl border border-[#f1e0d0] bg-white px-4 py-2 text-sm text-[#3b1115] shadow-sm outline-none focus:border-[#4a0617] focus:ring-2 focus:ring-[#4a0617]/20"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="text-sm font-semibold text-[#7d4a43] hover:text-[#4a0617]"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      )}
 
       {filteredApprovals.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-[#f1e0d0] bg-white p-12 text-center">
